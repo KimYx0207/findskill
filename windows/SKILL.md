@@ -11,24 +11,32 @@ This skill helps you discover and install skills from the open agent skills ecos
 
 ## ⚠️ CRITICAL: Windows Compatibility
 
-**On Windows, you MUST use PowerShell to run skills commands!**
+**On Windows, you MUST use PowerShell + `npx.cmd` to run skills commands!**
 
-The default Bash/Git Bash environment on Windows does NOT work with `npx skills` - commands will return empty output.
+Two separate Windows traps, both must be avoided:
 
-**Always use this format on Windows:**
-```bash
-powershell -Command "npx skills find '[query]'"
-powershell -Command "npx skills add [package] -g -y"
-powershell -Command "npx skills list -g"
+1. **Bash/Git Bash trap**: `npx skills` returns EMPTY output. Never use Bash.
+2. **PowerShell execution-policy trap**: plain `npx` resolves to `npx.ps1`, which is blocked on machines with a restricted execution policy (`PSSecurityException: 无法加载文件 npx.ps1`). Use `npx.cmd` to bypass the `.ps1` script entirely.
+
+**Always use this format on Windows (PowerShell + .cmd):**
+```powershell
+powershell -Command "npx.cmd --yes skills find 'react'"
+powershell -Command "npx.cmd --yes skills add <package> -g -y"
+powershell -Command "npx.cmd --yes skills list -g"
 ```
 
+The `--yes` flag skips the first-run package install prompt; without it the CLI may hang waiting for confirmation.
+
 **Example:**
-```bash
-# ❌ WRONG - will return empty on Windows
+```powershell
+# ❌ WRONG - empty output in Bash/Git Bash
 npx skills find "react"
 
-# ✅ CORRECT - works on Windows
+# ❌ WRONG on restricted machines - npx.ps1 blocked by execution policy
 powershell -Command "npx skills find 'react'"
+
+# ✅ CORRECT - works on Windows
+powershell -Command "npx.cmd --yes skills find 'react'"
 ```
 
 ## When to Use This Skill
@@ -48,11 +56,11 @@ The Skills CLI (`npx skills`) is the package manager for the open agent skills e
 
 **Key commands (Windows format):**
 
-- `powershell -Command "npx skills find '[query]'"` - Search for skills
-- `powershell -Command "npx skills add [package] -g -y"` - Install a skill
-- `powershell -Command "npx skills list -g"` - List installed skills
-- `powershell -Command "npx skills check"` - Check for skill updates
-- `powershell -Command "npx skills update"` - Update all installed skills
+- `powershell -Command "npx.cmd --yes skills find '[query]'"` - Search for skills
+- `powershell -Command "npx.cmd --yes skills add <package> -g -y"` - Install a skill
+- `powershell -Command "npx.cmd --yes skills list -g"` - List installed skills
+- `powershell -Command "npx.cmd --yes skills check"` - Check for skill updates
+- `powershell -Command "npx.cmd --yes skills update"` - Update all installed skills
 
 **Browse skills at:** https://skills.sh/
 
@@ -71,8 +79,8 @@ When a user asks for help with something, identify:
 Run the find command with a relevant query.
 
 **On Windows (REQUIRED):**
-```bash
-powershell -Command "npx skills find '[query]'"
+```powershell
+powershell -Command "npx.cmd --yes skills find '[query]'"
 ```
 
 **On macOS/Linux:**
@@ -82,10 +90,10 @@ npx skills find [query]
 
 For example (Windows format):
 
-- User asks "how do I make my React app faster?" → `powershell -Command "npx skills find 'react performance'"`
-- User asks "can you help me with PR reviews?" → `powershell -Command "npx skills find 'pr review'"`
-- User asks "I need to create a changelog" → `powershell -Command "npx skills find 'changelog'"`
-- User asks "数据分析" (data analysis in Chinese) → `powershell -Command "npx skills find 'data analysis'"` (Note: Search only supports English keywords!)
+- User asks "how do I make my React app faster?" → `powershell -Command "npx.cmd --yes skills find 'react performance'"`
+- User asks "can you help me with PR reviews?" → `powershell -Command "npx.cmd --yes skills find 'pr review'"`
+- User asks "I need to create a changelog" → `powershell -Command "npx.cmd --yes skills find 'changelog'"`
+- User asks "数据分析" (data analysis in Chinese) → `powershell -Command "npx.cmd --yes skills find 'data analysis'"` (Note: Search only supports English keywords!)
 
 The command will return results like:
 
@@ -111,7 +119,7 @@ I found a skill that might help! The "vercel-react-best-practices" skill provide
 React and Next.js performance optimization guidelines from Vercel Engineering.
 
 To install it (Windows):
-powershell -Command "npx skills add vercel-labs/agent-skills@vercel-react-best-practices -g -y"
+powershell -Command "npx.cmd --yes skills add vercel-labs/agent-skills@vercel-react-best-practices -g -y"
 
 Learn more: https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices
 ```
@@ -121,8 +129,8 @@ Learn more: https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practic
 If the user wants to proceed, you can install the skill for them.
 
 **On Windows (REQUIRED):**
-```bash
-powershell -Command "npx skills add <owner/repo@skill> -g -y"
+```powershell
+powershell -Command "npx.cmd --yes skills add <owner/repo@skill> -g -y"
 ```
 
 **On macOS/Linux:**
@@ -183,19 +191,25 @@ I searched for skills related to "xyz" but didn't find any matches.
 I can still help you with this task directly! Would you like me to proceed?
 
 If this is something you do often, you could create your own skill:
-powershell -Command "npx skills init my-xyz-skill"
+powershell -Command "npx.cmd --yes skills init my-xyz-skill"
 ```
 
 ## Troubleshooting
 
 ### Q: Search returns empty on Windows?
-A: Make sure you're using `powershell -Command "npx skills find '...'"` format, not direct `npx skills find`.
+A: You are probably in Bash/Git Bash. Switch to PowerShell and use the `powershell -Command "npx.cmd --yes skills find '...'"` format.
+
+### Q: PowerShell says "无法加载文件 npx.ps1，因为在此系统上禁止运行脚本" (PSSecurityException)?
+A: Execution policy is blocking `npx.ps1`. Use `npx.cmd` instead of `npx` — it bypasses the PowerShell script and runs the batch wrapper directly. This is a different issue from the empty-output bug.
+
+### Q: Command hangs waiting for confirmation?
+A: Add `--yes` right after `npx.cmd` to skip first-run package installation prompts.
 
 ### Q: Chinese search returns nothing?
 A: Search only supports English keywords. Translate your query to English first.
 
 ### Q: How to verify installation?
-A: Run `powershell -Command "npx skills list -g"` to see all installed skills.
+A: Run `powershell -Command "npx.cmd --yes skills list -g"` to see all installed skills.
 
 ---
 
